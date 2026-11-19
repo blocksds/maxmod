@@ -254,6 +254,9 @@ static void mpps_backdoor(mm_word id, mm_pmode mode, mm_layer_type layer)
 
 mm_word mmStart(mm_word id, mm_pmode mode)
 {
+    if (mmActive())
+        mmStop();
+
     if (id >= mmGetModuleCount())
         return 0;
 
@@ -263,6 +266,9 @@ mm_word mmStart(mm_word id, mm_pmode mode)
 
 mm_word mmJingleStart(mm_word module_ID, mm_pmode mode)
 {
+    if (mmJingleActive())
+        mmJingleStop();
+
     if (module_ID >= mmGetModuleCount())
         return 0;
 
