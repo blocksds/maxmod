@@ -104,14 +104,7 @@ static void mmReceiveDatamsg(int bytes, void *userdata)
 
     leaveCriticalSection(oldIME);
 
-    // If Maxmod hasn't been fully initialized we need to handle received
-    // messages to initialize it.
-    //
-    // If it has been initialized we need to be careful to not handle any
-    // commands while Maxmod is working, so we can't handle them here, we handle
-    // them in mmFrame() instead.
-    if (!mmIsInitialized())
-        mmProcessComms();
+    cothread_send_signal(MAXMOD_PROCESS_MESSAGES_ARM7);
 }
 
 // Give ARM9 some data
@@ -187,8 +180,8 @@ static void ProcessNextMessage(void)
 {
     enum mm_message_ids msg_id = (enum mm_message_ids)ReadNFifoBytes(1);
 
-    // If Maxmod hasn't been initialized the only command allowed is MSG_BANK to
-    // initialize Maxmod.
+    // If Maxmod hasn't been initialized the only command allowed is MSG_BANK,
+    // to initialize Maxmod.
     if (!mmIsInitialized())
     {
         if (msg_id != MSG_BANK)

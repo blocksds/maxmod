@@ -93,12 +93,6 @@ mm_bool mmIsInitialized(void);
 ///     for interpolated mixing, or MM_MODE_C for extended mixing.
 void mmSelectMode(mm_mode_enum mode);
 
-/// This is the main routine-function that processes music and updates the sound
-/// output.
-///
-/// For DS (ARM7), this function is called automatically.
-void mmFrame(void);
-
 /// Returns the number of modules available in the soundbank.
 ///
 /// @return

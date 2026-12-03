@@ -152,19 +152,63 @@ static void StopActiveChannel(mm_word index)
     }
 }
 
+static volatile bool process_mixer = false;
+
+static void mmTimerHandler(void)
+{
+    // Do any critical handling in the IRQ handler, and any non-critical
+    // handling in mmProcessThread().
+    mmMixerPre();
+
+    process_mixer = true;
+}
+
+int mmProcessThread(void *arg)
+{
+    (void)arg;
+
+    while (1)
+    {
+        // This thread wakes up whenever the timer fires or we have received a
+        // message and we need to handle it. We don't need to do any mixer
+        // processing unless the interrupt has happened due to the interrupt
+        // firing.
+
+        if (process_mixer)
+        {
+            process_mixer = false;
+
+            mmUpdateEffects(); // update sound effects
+            mmPulse(); // update module playback
+            mmMixerMix(); // update audio
+            mmSendUpdateToARM9();
+        }
+
+        // Note: If the interrupt happens while we're inside mmProcessComms(),
+        // cothread_yield_irq_or_signal() reschedules this thread right away. We
+        // don't need to check process_mixer after mmProcessComms().
+        mmProcessComms();
+
+        cothread_yield_irq_or_signal(IRQ_TIMER(LIBNDS_DEFAULT_TIMER_MUSIC),
+                                     MAXMOD_PROCESS_MESSAGES_ARM7);
+    }
+}
+
 // Install ARM7 system
 void mmInstall(int fifo_channel)
 {
     mmInitialize(0);
     mmSetupComms(fifo_channel);
+
+    // Create the thread with high priority so that audio processing happens
+    // before anything else. 384 bytes of stack seems to be enough, so allocate
+    // a bit more to be safe.
+    cothread_create_priority(mmProcessThread, NULL, 512, 100, COTHREAD_DETACHED);
 }
 
 // Initialize system
 void mmInit7(void)
 {
-    irqSet(IRQ_TIMER(LIBNDS_DEFAULT_TIMER_MUSIC), mmFrame);
-    irqEnable(IRQ_TIMER(LIBNDS_DEFAULT_TIMER_MUSIC));
-
     // Init volumes
     mmSetModuleVolume(BASE_VOLUME);
     mmSetJingleVolume(BASE_VOLUME);
@@ -192,24 +236,11 @@ void mmInit7(void)
     // Forward events
     mmSetEventHandler(mmEventForwarder);
 
-    // Mark Maxmod as initialized so that mmFrame() can start mixing
+    // Mark Maxmod as initialized so that mixing can start
     mmInitialize(1);
-}
 
-// Routine function
-void mmFrame(void)
-{
-    if (mmIsInitialized())
-    {
-        mmMixerPre(); // critical timing
-        REG_IME = 1;
-        mmUpdateEffects(); // update sound effects
-        mmPulse(); // update module playback
-        mmMixerMix(); // update audio
-        mmSendUpdateToARM9();
-    }
-
-    mmProcessComms();
+    irqSet(IRQ_TIMER(LIBNDS_DEFAULT_TIMER_MUSIC), mmTimerHandler);
+    irqEnable(IRQ_TIMER(LIBNDS_DEFAULT_TIMER_MUSIC));
 }
 
 // Forward event to arm9

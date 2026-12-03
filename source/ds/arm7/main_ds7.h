@@ -17,10 +17,12 @@ void mmGetMemoryBank(mm_word n_songs, mm_word n_samples, mm_addr bank);
 mm_word *mppGetSampleNameList(void);
 mm_word *mppGetModuleNameList(void);
 
-#define NUM_CHANNELS 32
-#define NUM_PHYS_CHANNELS 16
-#define ALL_PHYS_CHANNELS_MASK ((1 << NUM_PHYS_CHANNELS) - 1)
-#define ALL_SOFT_CHANNELS_MASK (~ALL_PHYS_CHANNELS_MASK)
+#define NUM_CHANNELS            32
+#define NUM_PHYS_CHANNELS       16
+#define ALL_PHYS_CHANNELS_MASK  ((1 << NUM_PHYS_CHANNELS) - 1)
+#define ALL_SOFT_CHANNELS_MASK  (~ALL_PHYS_CHANNELS_MASK)
+
+#define MAXMOD_PROCESS_MESSAGES_ARM7    0x80D5BA07
 
 mm_mas_ds_sample *mmGetSampleAddress(mm_word id);
 uintptr_t mmGetModuleAddress(mm_word id);
