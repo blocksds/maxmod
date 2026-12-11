@@ -99,10 +99,16 @@ static mm_word mmLoadDataFromSoundBank(mm_word index, mm_word command)
         return 0;
 
     if (fseek(mmsFile, offset, SEEK_SET) != 0)
+    {
+        free(data);
         return 0;
+    }
 
     if (fread(data, sizeof(mm_byte), size, mmsFile) != size)
+    {
+        free(data);
         return 0;
+    }
 
     return (mm_word)data;
 }
